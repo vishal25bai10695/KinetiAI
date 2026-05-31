@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KinetiAI — System Overview</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --orange: #FF6B00;
+  --orange-dim: rgba(255,107,0,0.12);
+  --orange-glow: rgba(255,107,0,0.25);
+  --green: #00E87A;
+  --blue: #4A9EFF;
+  --purple: #9B6DFF;
+  --red: #FF4D4D;
+  --yellow: #FFD600;
+  --bg: #0B0B0C;
+  --bg2: #111114;
+  --bg3: #181820;
+  --surface: #1A1A22;
+  --surface2: #22222E;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #F0EEF8;
+  --muted: #6B6980;
+  --mono: 'Space Mono', monospace;
+  --sans: 'Syne', sans-serif;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+/* ——— SCANLINE OVERLAY ——— */
+body::before {
+  content:'';
+  position:fixed;inset:0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+  pointer-events:none;z-index:9999;
+}
+
+/* ——— NAV ——— */
+nav {
+  position: fixed; top:0; left:0; right:0; z-index:100;
+  display:flex; align-items:center; justify-content:space-between;
+  padding: 0 40px; height: 60px;
+  background: rgba(11,11,12,0.9);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+}
+.nav-logo {
+  font-family: var(--mono); font-size:0.7rem; color:var(--orange);
+  letter-spacing:3px; text-transform:uppercase;
+}
+.nav-links { display:flex; gap:8px; }
+.nav-link {
+  font-family:var(--mono); font-size:0.6rem; letter-spacing:2px;
+  padding:6px 14px; color:var(--muted); border:1px solid transparent;
+  border-radius:4px; cursor:pointer; transition:all 0.2s; background:none;
+  text-decoration:none;
+}
+.nav-link:hover,.nav-link.active { color:var(--orange); border-color:var(--orange-glow); }
+
+/* ——— HERO ——— */
+#hero {
+  min-height:100vh; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  text-align:center; padding:80px 40px 60px;
+  position:relative; overflow:hidden;
+}
+.hero-grid {
+  position:absolute; inset:0; pointer-events:none;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse at center, black 20%, transparent 75%);
+}
+.hero-glow {
+  position:absolute; width:600px; height:600px;
+  background: radial-gradient(ellipse, rgba(255,107,0,0.06) 0%, transparent 70%);
+  pointer-events:none; top:50%; left:50%; transform:translate(-50%,-50%);
+}
+.badge {
+  display:inline-flex; align-items:center; gap:8px;
+  border:1px solid var(--orange-glow); border-radius:100px;
+  padding:6px 16px; margin-bottom:32px;
+  font-family:var(--mono); font-size:0.6rem; letter-spacing:3px; color:var(--orange);
+  background: var(--orange-dim);
+}
+.badge-dot { width:6px;height:6px;border-radius:50%;background:var(--orange); animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.7)} }
+.hero-title {
+  font-size:clamp(2.8rem,6vw,5.5rem); font-weight:800; line-height:1.05;
+  letter-spacing:-1px; margin-bottom:24px;
+}
+.hero-title span { color:var(--orange); }
+.hero-sub {
+  font-size:1.1rem; color:var(--muted); max-width:520px; line-height:1.7; margin-bottom:48px;
+}
+.hero-cta {
+  display:flex; gap:16px; flex-wrap:wrap; justify-content:center;
+}
+.btn-primary {
+  background:var(--orange); color:#000; border:none;
+  padding:14px 32px; font-family:var(--mono); font-size:0.75rem;
+  font-weight:700; letter-spacing:2px; border-radius:6px; cursor:pointer;
+  transition: background 0.2s, transform 0.1s;
+  text-decoration:none; display:inline-block;
+}
+.btn-primary:hover{background:#ff8c33; transform:translateY(-1px);}
+.btn-secondary {
+  background:transparent; color:var(--text); border:1px solid var(--border2);
+  padding:14px 32px; font-family:var(--mono); font-size:0.75rem;
+  letter-spacing:2px; border-radius:6px; cursor:pointer; transition:all 0.2s;
+  text-decoration:none; display:inline-block;
+}
+.btn-secondary:hover{border-color:var(--orange-glow);color:var(--orange);}
+.hero-stats {
+  display:flex; gap:60px; margin-top:64px;
+  border-top:1px solid var(--border); padding-top:40px;
+}
+.stat { text-align:center; }
+.stat-num { font-size:2.2rem; font-weight:800; color:var(--orange); font-family:var(--mono); }
+.stat-lbl { font-size:0.65rem; letter-spacing:2px; color:var(--muted); margin-top:4px; font-family:var(--mono); }
+
+/* ——— SECTIONS ——— */
+section { padding: 100px 40px; max-width: 1100px; margin: 0 auto; }
+.section-label {
+  font-family:var(--mono); font-size:0.6rem; letter-spacing:4px;
+  color:var(--orange); margin-bottom:16px;
+}
+.section-title { font-size:clamp(1.8rem,3vw,2.8rem); font-weight:800; margin-bottom:16px; line-height:1.1; }
+.section-sub { font-size:1rem; color:var(--muted); line-height:1.7; max-width:560px; }
+.divider { height:1px; background:var(--border); width:100%; margin:0; }
+
+/* ——— FEATURE CARDS ——— */
+.features-grid {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; margin-top:60px;
+}
+.feat-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px;
+  padding:28px; transition:all 0.3s; position:relative; overflow:hidden;
+}
+.feat-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:3px;
+  background:var(--accent, var(--orange));
+}
+.feat-card:hover { border-color:var(--border2); transform:translateY(-2px); }
+.feat-icon {
+  width:44px;height:44px;border-radius:10px;
+  background:var(--orange-dim); display:flex;align-items:center;justify-content:center;
+  margin-bottom:20px; font-size:1.3rem;
+}
+.feat-title { font-size:1.05rem; font-weight:700; margin-bottom:8px; }
+.feat-desc { font-size:0.88rem; color:var(--muted); line-height:1.65; }
+.feat-tag {
+  display:inline-block; margin-top:14px;
+  font-family:var(--mono); font-size:0.6rem; letter-spacing:2px;
+  padding:3px 10px; border-radius:4px; color:var(--orange);
+  background:var(--orange-dim); border:1px solid var(--orange-glow);
+}
+
+/* ——— DATA FLOW DIAGRAM ——— */
+#flow { max-width:1100px; margin:0 auto; padding:100px 40px; }
+.flow-container {
+  background:var(--surface); border:1px solid var(--border); border-radius:16px;
+  padding:48px; margin-top:60px;
+}
+.flow-row { display:flex; gap:16px; align-items:center; justify-content:center; flex-wrap:wrap; }
+.flow-node {
+  background:var(--surface2); border:1px solid var(--border2); border-radius:10px;
+  padding:16px 22px; text-align:center; min-width:130px;
+  cursor:pointer; transition:all 0.25s; position:relative;
+}
+.flow-node:hover { border-color:var(--orange-glow); background:var(--orange-dim); }
+.flow-node.highlight { border-color:var(--orange); background:var(--orange-dim); }
+.flow-node-icon { font-size:1.4rem; margin-bottom:6px; }
+.flow-node-label { font-family:var(--mono); font-size:0.62rem; letter-spacing:1px; color:var(--text); }
+.flow-node-sub { font-size:0.7rem; color:var(--muted); margin-top:2px; }
+.flow-arrow {
+  color:var(--orange); font-size:1.2rem; flex-shrink:0;
+  animation: arrpulse 1.5s ease-in-out infinite alternate;
+}
+@keyframes arrpulse { from{opacity:0.4} to{opacity:1} }
+.flow-desc {
+  margin-top:28px; padding:20px; background:var(--bg3); border-radius:8px;
+  border-left:3px solid var(--orange); min-height:70px;
+  font-size:0.9rem; color:var(--muted); line-height:1.6;
+  transition:all 0.3s;
+}
+.flow-desc span { color:var(--text); }
+
+/* ——— DATA / ML SECTION ——— */
+.ml-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:60px;
+}
+@media(max-width:700px){.ml-grid{grid-template-columns:1fr}}
+.ml-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:28px;
+}
+.ml-card h4 { font-size:1rem; font-weight:700; margin-bottom:12px; }
+.ml-card p { font-size:0.88rem; color:var(--muted); line-height:1.65; }
+.ml-card ul { margin:12px 0 0 16px; }
+.ml-card li { font-size:0.85rem; color:var(--muted); line-height:1.7; }
+.ml-card li::marker { color:var(--orange); }
+.data-schema {
+  background:var(--bg3); border:1px solid var(--border); border-radius:10px;
+  padding:20px; margin-top:60px; font-family:var(--mono); font-size:0.75rem; line-height:2;
+}
+.schema-key { color:var(--blue); }
+.schema-val { color:var(--green); }
+.schema-comment { color:var(--muted); }
+.schema-brace { color:var(--muted); }
+.json-row { display:flex; gap:8px; padding:2px 0; border-bottom:1px solid var(--border); }
+.json-row:last-child { border:none; }
+.key-col { min-width:220px; }
+.type-pill {
+  display:inline-block; font-family:var(--mono); font-size:0.55rem;
+  padding:2px 8px; border-radius:3px; margin-left:8px; letter-spacing:1px;
+}
+.type-num { background:rgba(74,158,255,0.15); color:var(--blue); }
+.type-str { background:rgba(0,232,122,0.12); color:var(--green); }
+.type-int { background:rgba(155,109,255,0.15); color:var(--purple); }
+
+/* ——— PIPELINE STEPS ——— */
+.pipeline {
+  display:flex; flex-direction:column; gap:0; margin-top:60px;
+  position:relative;
+}
+.pipeline::before {
+  content:''; position:absolute; left:27px; top:40px; bottom:40px; width:2px;
+  background:linear-gradient(180deg, var(--orange) 0%, var(--purple) 50%, var(--blue) 100%);
+  opacity:0.3;
+}
+.pipe-step {
+  display:flex; gap:24px; padding:24px 0;
+  border-bottom:1px solid var(--border); cursor:pointer;
+  transition:all 0.2s;
+}
+.pipe-step:last-child { border:none; }
+.pipe-step:hover .pipe-num { border-color:var(--orange); color:var(--orange); }
+.pipe-step:hover .pipe-content { opacity:1; }
+.pipe-num {
+  width:54px; height:54px; border-radius:50%; flex-shrink:0;
+  border:2px solid var(--border2); display:flex; align-items:center; justify-content:center;
+  font-family:var(--mono); font-size:0.8rem; color:var(--muted);
+  transition:all 0.2s; background:var(--surface);
+}
+.pipe-content { opacity:0.75; transition:opacity 0.2s; }
+.pipe-content h4 { font-size:1rem; font-weight:700; margin-bottom:4px; }
+.pipe-content p { font-size:0.85rem; color:var(--muted); line-height:1.65; }
+.pipe-tech {
+  display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;
+}
+.tech-tag {
+  font-family:var(--mono); font-size:0.58rem; letter-spacing:1px; padding:3px 8px;
+  border-radius:3px; border:1px solid var(--border2); color:var(--muted);
+}
+
+/* ——— WATCH SECTION ——— */
+.watch-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:60px;
+}
+@media(max-width:700px){.watch-grid{grid-template-columns:1fr}}
+.watch-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:24px;
+  transition:all 0.25s; cursor:default;
+}
+.watch-card:hover { border-color:var(--border2); }
+.watch-header { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+.watch-icon {
+  width:40px; height:40px; border-radius:10px; display:flex; align-items:center;
+  justify-content:center; font-size:1.2rem; flex-shrink:0;
+}
+.watch-icon.heart { background:rgba(255,77,77,0.15); }
+.watch-icon.motion { background:rgba(74,158,255,0.12); }
+.watch-icon.temp { background:rgba(255,214,0,0.12); }
+.watch-icon.sleep { background:rgba(155,109,255,0.15); }
+.watch-icon.steps { background:rgba(0,232,122,0.12); }
+.watch-icon.spo2 { background:rgba(255,107,0,0.12); }
+.watch-title { font-size:0.95rem; font-weight:700; }
+.watch-desc { font-size:0.83rem; color:var(--muted); line-height:1.6; }
+.watch-metric {
+  margin-top:12px; display:flex; gap:6px; flex-wrap:wrap;
+}
+.metric-chip {
+  font-family:var(--mono); font-size:0.6rem; padding:3px 10px; border-radius:20px;
+  border:1px solid var(--border); color:var(--muted);
+}
+.watch-full { grid-column:1 / -1; background:var(--bg3); border:1px solid var(--orange-glow); }
+.watch-full .watch-icon { background:var(--orange-dim); }
+
+/* ——— LIVE DEMO ——— */
+#demo { max-width:1100px; margin:0 auto; padding:100px 40px; }
+.demo-box {
+  background:var(--surface); border:1px solid var(--border); border-radius:16px;
+  padding:40px; margin-top:60px;
+}
+.angle-sim { text-align:center; padding:20px 0 40px; }
+.angle-display-big {
+  font-family:var(--mono); font-size:5rem; font-weight:700; color:var(--orange);
+  line-height:1; margin-bottom:8px; transition:all 0.1s;
+}
+.angle-label { font-size:0.7rem; letter-spacing:3px; color:var(--muted); font-family:var(--mono); }
+.sim-arc {
+  width:220px; height:110px; margin:24px auto; position:relative;
+}
+.sim-range { width:100%; max-width:400px; margin:0 auto 20px; display:block; }
+.rep-bar {
+  display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:20px;
+}
+.rep-pip {
+  width:16px; height:16px; border-radius:50%; background:var(--surface2);
+  border:1.5px solid var(--border2); transition:all 0.3s;
+}
+.rep-pip.done { background:var(--orange); border-color:var(--orange); }
+.sim-status {
+  font-family:var(--mono); font-size:0.7rem; letter-spacing:2px; margin-top:16px;
+  padding:10px 20px; background:var(--bg3); border-radius:6px; display:inline-block;
+}
+
+/* ——— DOCTOR PORTAL ——— */
+.portal-features {
+  display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr));
+  gap:12px; margin-top:48px;
+}
+.portal-feat {
+  padding:20px; border:1px solid var(--border); border-radius:10px; background:var(--surface);
+}
+.portal-feat h5 { font-size:0.85rem; font-weight:700; margin-bottom:6px; }
+.portal-feat p { font-size:0.78rem; color:var(--muted); line-height:1.55; }
+
+/* ——— FOOTER ——— */
+footer {
+  text-align:center; padding:60px 40px;
+  border-top:1px solid var(--border);
+  font-family:var(--mono); font-size:0.65rem; color:var(--muted); letter-spacing:2px;
+}
+footer span { color:var(--orange); }
+
+/* ——— SCROLLBAR ——— */
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:2px; }
+
+/* ——— RESPONSIVE ——— */
+@media(max-width:700px){
+  nav { padding:0 20px; }
+  section,#flow,#demo { padding:80px 20px; }
+  .hero-stats { gap:32px; flex-wrap:wrap; justify-content:center; }
+  .nav-links { display:none; }
+  .flow-row { gap:8px; }
+  .flow-arrow { display:none; }
+}
+
+/* ——— SECTION TRANSITIONS ——— */
+.reveal { opacity:0; transform:translateY(28px); transition:opacity 0.6s ease, transform 0.6s ease; }
+.reveal.visible { opacity:1; transform:none; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">KinetiAI</div>
+  <div class="nav-links">
+    <a href="#overview" class="nav-link active">Overview</a>
+    <a href="#features" class="nav-link">Features</a>
+    <a href="#dataflow" class="nav-link">Architecture</a>
+    <a href="#ml" class="nav-link">ML Pipeline</a>
+    <a href="#wearables" class="nav-link">Wearables</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="overview" style="min-height:100vh; padding:0; max-width:none; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; position:relative; overflow:hidden;">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div style="position:relative; z-index:2; padding:80px 40px 60px; max-width:900px;">
+    <div class="badge"><div class="badge-dot"></div>ACL Rehabilitation · Powered by MediaPipe + Gemini</div>
+    <h1 class="hero-title">Post-Surgery Remote<br><span>Rehab Monitor</span></h1>
+    <p class="hero-sub">A browser-based clinical recovery tool that uses computer vision, AI coaching, and longitudinal data logging to support post-operative physiotherapy — from home.</p>
+    <div class="hero-cta">
+      <a href="#features" class="btn-primary">EXPLORE FEATURES</a>
+      <a href="#ml" class="btn-secondary">ML PIPELINE →</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-num">6</div><div class="stat-lbl">Data Points / Session</div></div>
+      <div class="stat"><div class="stat-num">33</div><div class="stat-lbl">MediaPipe Landmarks</div></div>
+      <div class="stat"><div class="stat-num">2</div><div class="stat-lbl">Clinical Portals</div></div>
+      <div class="stat"><div class="stat-num">∞</div><div class="stat-lbl">Sessions Logged</div></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="reveal">
+    <div class="section-label">// CORE FEATURES</div>
+    <h2 class="section-title">Everything the patient<br>needs at home.</h2>
+    <p class="section-sub">Seven integrated subsystems that together replicate the feedback loop of a clinical physiotherapy session.</p>
+  </div>
+  <div class="features-grid reveal">
+
+    <div class="feat-card" style="--accent:#FF6B00">
+      <div class="feat-icon">📐</div>
+      <div class="feat-title">Real-Time Knee Angle Tracking</div>
+      <div class="feat-desc">MediaPipe Pose detects 33 landmarks at 30fps. A 3-point vector angle is calculated from hip → knee → ankle with a 10-frame rolling average to eliminate jitter. The system auto-selects the more visible leg and enforces a sideways-profile constraint for accuracy.</div>
+      <span class="feat-tag">MEDIAPIPE · TRIGONOMETRY</span>
+    </div>
+
+    <div class="feat-card" style="--accent:#00E87A">
+      <div class="feat-icon">🔁</div>
+      <div class="feat-title">Hysteresis Rep Counter</div>
+      <div class="feat-desc">A two-state engine (neutral → flexed) counts reps only when the patient achieves deep flexion (≤105°) then full extension (≥165°). This prevents false counts from partial movements and mirrors how a physiotherapist would evaluate rep quality.</div>
+      <span class="feat-tag">HYSTERESIS · STATE MACHINE</span>
+    </div>
+
+    <div class="feat-card" style="--accent:#4A9EFF">
+      <div class="feat-icon">🎙️</div>
+      <div class="feat-title">Voice-Activated AI Coaching</div>
+      <div class="feat-desc">Powered by Gemini 2.5 Flash, the patient speaks a question and receives an empathetic, medically-framed response read aloud via the Web Speech API. The AI is contextualised with the current knee angle and rep count for personalised coaching.</div>
+      <span class="feat-tag">GEMINI 2.5 · SPEECH API</span>
+    </div>
+
+    <div class="feat-card" style="--accent:#9B6DFF">
+      <div class="feat-icon">📋</div>
+      <div class="feat-title">Pre & Post Session Questionnaire</div>
+      <div class="feat-desc">A dynamic modal captures pain level and swelling before each session, and post-exercise fatigue afterward. Slider-based input (1–5 scale) minimises friction for a patient in discomfort. Data feeds directly into the session log.</div>
+      <span class="feat-tag">UX · CLINICAL WORKFLOW</span>
+    </div>
+
+    <div class="feat-card" style="--accent:#FFD600">
+      <div class="feat-icon">📊</div>
+      <div class="feat-title">Percentile Range of Motion Analysis</div>
+      <div class="feat-desc">Every valid angle in the session is cached. At export, a percentile algorithm isolates the 5th percentile (maximum flexion depth) and 95th percentile (maximum extension) using a trimmed 5% window sample, producing clinically meaningful ROM metrics.</div>
+      <span class="feat-tag">STATISTICS · PERCENTILE</span>
+    </div>
+
+    <div class="feat-card" style="--accent:#FF4D4D">
+      <div class="feat-icon">💾</div>
+      <div class="feat-title">Persistent JSON Session Ledger</div>
+      <div class="feat-desc">Sessions are appended to a local master JSON file via the File System Access API. De-duplication uses millisecond session IDs. The ledger builds a longitudinal recovery dataset per patient, directly uploadable to the Clinician Portal.</div>
+      <span class="feat-tag">FILE SYSTEM API · JSON</span>
+    </div>
+
+    <div class="feat-card" style="--accent:#00E87A; grid-column: 1 / -1;">
+      <div class="feat-icon">🏥</div>
+      <div class="feat-title">Clinician Portal — doctor.html</div>
+      <div class="feat-desc">A separate dashboard for healthcare providers. Upload a patient's ledger JSON to instantly visualise: ROM trend lines (flexion + extension over time), rep volume bars, pain/swelling/fatigue overlays, a compliance radar chart, and a full session history table. Filterable by 7, 14, or 30-day windows.</div>
+      <span class="feat-tag">CHART.JS · CLINICAL ANALYTICS</span>
+    </div>
+
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- DATA FLOW -->
+<div id="dataflow">
+<section id="flow" style="padding-top:100px; padding-bottom:0;">
+  <div class="reveal">
+    <div class="section-label">// SYSTEM ARCHITECTURE</div>
+    <h2 class="section-title">How data moves<br>through the system.</h2>
+    <p class="section-sub">Click any node below to understand what happens at each stage of the pipeline.</p>
+  </div>
+
+  <div class="flow-container reveal">
+    <div class="flow-row" id="flow-nodes">
+      <div class="flow-node" data-info="<span>Webcam feed</span> captured at 640×480px via navigator.mediaDevices.getUserMedia(). The video element is mirrored (rotateY 180°) so the patient's left side appears on the left of the screen.">
+        <div class="flow-node-icon">📷</div>
+        <div class="flow-node-label">WEBCAM</div>
+        <div class="flow-node-sub">640×480 feed</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" data-info="<span>MediaPipe Pose</span> runs on each frame via Camera utility. modelComplexity=1 balances accuracy and speed. minDetectionConfidence=0.6 filters out noisy, low-quality frames before they corrupt the angle buffer.">
+        <div class="flow-node-icon">🤖</div>
+        <div class="flow-node-label">MEDIAPIPE</div>
+        <div class="flow-node-sub">33 landmarks</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" data-info="<span>Shoulder-width check</span>: if left-right shoulder pixel distance &gt; 22% of frame, the patient is facing the camera, not sideways. Tracking halts with a real-time warning. This prevents wildly inaccurate sagittal-plane angles from corrupting session data.">
+        <div class="flow-node-icon">🔍</div>
+        <div class="flow-node-label">ORIENTATION</div>
+        <div class="flow-node-sub">Profile check</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" data-info="<span>3-point angle</span>: atan2(C.y-B.y, C.x-B.x) − atan2(A.y-B.y, A.x-B.x), converted to degrees. A=hip, B=knee, C=ankle. The left or right leg is chosen based on whichever has higher average landmark visibility score.">
+        <div class="flow-node-icon">📐</div>
+        <div class="flow-node-label">ANGLE CALC</div>
+        <div class="flow-node-sub">atan2 formula</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" data-info="<span>10-frame rolling average</span>: each new angle is pushed to a FIFO array of 10 values. The displayed angle is the mean of this array, smoothing out frame-to-frame jitter caused by pose estimation noise.">
+        <div class="flow-node-icon">〰️</div>
+        <div class="flow-node-label">SMOOTHING</div>
+        <div class="flow-node-sub">10-frame avg</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" data-info="<span>Hysteresis state machine</span>: enters 'flexed' state when angle ≤105°, registers a rep when angle subsequently reaches ≥165°. Requires the full cycle — no partial credit — preventing bounce-counting.">
+        <div class="flow-node-icon">🔁</div>
+        <div class="flow-node-label">REP ENGINE</div>
+        <div class="flow-node-sub">Hysteresis</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" data-info="<span>Session export</span>: percentile statistics computed, combined with self-reported pain/swelling/fatigue. Written to a persistent JSON ledger via File System Access API. Each session gets a millisecond-precision ID for de-duplication.">
+        <div class="flow-node-icon">💾</div>
+        <div class="flow-node-label">SESSION LOG</div>
+        <div class="flow-node-sub">JSON ledger</div>
+      </div>
+    </div>
+    <div class="flow-desc" id="flow-desc">
+      <span>Click any node</span> to see exactly what happens at that processing stage.
+    </div>
+  </div>
+</section>
+</div>
+
+<div class="divider" style="margin-top:100px;"></div>
+
+<!-- ML SECTION -->
+<section id="ml">
+  <div class="reveal">
+    <div class="section-label">// ML & DATA SCIENCE</div>
+    <h2 class="section-title">How logged data powers<br>machine learning.</h2>
+    <p class="section-sub">Each session exports a structured data record. Aggregated across patients and time, these records become a high-value clinical dataset.</p>
+  </div>
+
+  <!-- Schema -->
+  <div class="data-schema reveal">
+    <div style="font-family:var(--mono);font-size:0.65rem;color:var(--muted);margin-bottom:16px;letter-spacing:2px;">SESSION DATA SCHEMA · MASTER LEDGER ENTRY</div>
+    <div class="json-row"><span class="schema-key key-col">sessionID</span><span class="schema-val">1748665200000</span><span class="type-pill type-int">TIMESTAMP</span><span class="schema-comment" style="margin-left:auto;font-size:0.7rem">unique ms-precision ID</span></div>
+    <div class="json-row"><span class="schema-key key-col">date</span><span class="schema-val">"2025-05-31"</span><span class="type-pill type-str">ISO DATE</span></div>
+    <div class="json-row"><span class="schema-key key-col">time</span><span class="schema-val">"09:42"</span><span class="type-pill type-str">24H TIME</span></div>
+    <div class="json-row"><span class="schema-key key-col">day</span><span class="schema-val">"Saturday"</span><span class="type-pill type-str">STRING</span><span class="schema-comment" style="margin-left:auto;font-size:0.7rem">weekday adherence analysis</span></div>
+    <div class="json-row"><span class="schema-key key-col">repsCompleted</span><span class="schema-val">12</span><span class="type-pill type-int">INTEGER</span><span class="schema-comment" style="margin-left:auto;font-size:0.7rem">exercise volume metric</span></div>
+    <div class="json-row"><span class="schema-key key-col">painLevel</span><span class="schema-val">2</span><span class="type-pill type-int">1–5 SCALE</span><span class="schema-comment" style="margin-left:auto;font-size:0.7rem">pre-session self-report</span></div>
+    <div class="json-row"><span class="schema-key key-col">swellingLevel</span><span class="schema-val">1</span><span class="type-pill type-int">1–5 SCALE</span><span class="schema-comment" style="margin-left:auto;font-size:0.7rem">pre-session self-report</span></div>
+    <div class="json-row"><span class="schema-key key-col">fatigueLevel</span><span class="schema-val">3</span><span class="type-pill type-int">1–5 SCALE</span><span class="schema-comment" style="margin-left:auto;font-size:0.7rem">post-session self-report</span></div>
+    <div class="json-row"><span class="schema-key key-col">avgKneeExtension95th</span><span class="schema-val">171.4</span><span class="type-pill type-num">DEGREES</span><span class="schema-comment" style="margin-left:auto;font-size:0.7rem">maximum straightening ability</span></div>
+    <div class="json-row"><span class="schema-key key-col">avgKneeFlexion5th</span><span class="schema-val">82.7</span><span class="type-pill type-num">DEGREES</span><span class="schema-comment" style="margin-left:auto;font-size:0.7rem">maximum bend depth achieved</span></div>
+    <div class="json-row"><span class="schema-key key-col">functionalArcLength</span><span class="schema-val">88.7</span><span class="type-pill type-num">DEGREES</span><span class="schema-comment" style="margin-left:auto;font-size:0.7rem">total usable range of motion</span></div>
+  </div>
+
+  <!-- ML Models -->
+  <div class="ml-grid reveal" style="margin-top:60px;">
+
+    <div class="ml-card" style="border-top:3px solid var(--orange)">
+      <h4>📈 Recovery Trajectory Prediction</h4>
+      <p>A time-series regression model (e.g. LSTM or XGBoost) trained on <em>functionalArcLength</em> over weeks can predict a patient's expected recovery curve and flag deviations early — days before a clinician would otherwise notice.</p>
+      <ul>
+        <li>Input: daily ROM + rep volume + days post-surgery</li>
+        <li>Target: predicted ROM at 6-week, 12-week checkpoints</li>
+        <li>Alert: flag if actual ROM &lt; 85% of predicted</li>
+      </ul>
+    </div>
+
+    <div class="ml-card" style="border-top:3px solid var(--red)">
+      <h4>⚠️ Pain-ROM Correlation & Setback Detection</h4>
+      <p>A supervised classifier trained on (painLevel, swellingLevel, delta_ROM) sequences can learn to distinguish normal post-exercise soreness from re-injury warning signals — enabling proactive clinical intervention.</p>
+      <ul>
+        <li>Features: pain spike + ROM drop over 3-day window</li>
+        <li>Labels: normal recovery vs. clinical setback</li>
+        <li>Output: risk score sent to clinician dashboard</li>
+      </ul>
+    </div>
+
+    <div class="ml-card" style="border-top:3px solid var(--blue)">
+      <h4>📅 Adherence & Engagement Modelling</h4>
+      <p>Using session timestamps, day-of-week patterns, and fatigue trends, a model can predict which patients are at risk of abandoning their rehab protocol — triggering automated check-in messages via the clinician portal.</p>
+      <ul>
+        <li>Features: session gaps, time-of-day patterns, fatigue slope</li>
+        <li>Model: logistic regression or gradient boosting</li>
+        <li>Output: 7-day dropout probability score</li>
+      </ul>
+    </div>
+
+    <div class="ml-card" style="border-top:3px solid var(--purple)">
+      <h4>🧠 Personalised Rehab Protocol Optimisation</h4>
+      <p>As the dataset grows across patients, reinforcement-learning or collaborative filtering can identify which combinations of rep volume, pain tolerance, and exercise timing correlate with the fastest documented recoveries.</p>
+      <ul>
+        <li>Cluster patients by ROM recovery speed</li>
+        <li>Identify optimal rep-intensity ramps per cluster</li>
+        <li>Personalise threshold targets for each patient</li>
+      </ul>
+    </div>
+
+    <div class="ml-card" style="border-top:3px solid var(--green); grid-column:1/-1;">
+      <h4>🔬 Population-Level Benchmark Norms</h4>
+      <p>With multi-patient data, the app can build evidence-based ROM norm tables stratified by age group, surgery type, and days post-op — giving clinicians a scientifically grounded reference for what "on-track" recovery looks like, replacing the current reliance on textbook estimates. The percentile-based ROM extraction (5th/95th) is already structurally aligned with how clinical range-of-motion norms are published in orthopaedic literature.</p>
+    </div>
+
+  </div>
+
+  <!-- ML Pipeline Steps -->
+  <div class="reveal" style="margin-top:80px;">
+    <div class="section-label">// DATA → MODEL PIPELINE</div>
+    <h3 style="font-size:1.6rem;font-weight:800;margin-bottom:8px;">From raw JSON to trained model.</h3>
+    <p style="color:var(--muted);font-size:0.9rem;line-height:1.7;max-width:500px;">The JSON ledger files are already structured for direct ingestion into an ML pipeline. Here's the complete path from patient device to deployed model.</p>
+  </div>
+  <div class="pipeline reveal">
+    <div class="pipe-step">
+      <div class="pipe-num">01</div>
+      <div class="pipe-content">
+        <h4>Data Collection at Scale</h4>
+        <p>Patients export JSON ledgers and upload via the clinician portal. A backend API (e.g. FastAPI + PostgreSQL) normalises records into a central database, keyed by patient ID, surgery date, and session timestamp.</p>
+        <div class="pipe-tech"><span class="tech-tag">FastAPI</span><span class="tech-tag">PostgreSQL</span><span class="tech-tag">JSON ingestion</span></div>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-num">02</div>
+      <div class="pipe-content">
+        <h4>Feature Engineering</h4>
+        <p>Raw fields are transformed: daily ROM delta (day-over-day improvement), 7-day rolling pain average, session streak length, normalised rep volume (reps per session / max reps), and time-since-surgery in days — creating a rich temporal feature vector.</p>
+        <div class="pipe-tech"><span class="tech-tag">pandas</span><span class="tech-tag">time-series features</span><span class="tech-tag">rolling windows</span></div>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-num">03</div>
+      <div class="pipe-content">
+        <h4>Model Training</h4>
+        <p>Time-series models (LSTM, Temporal Fusion Transformer) trained on patient trajectories. Classification models (XGBoost, Random Forest) trained on setback events. Trained on a stratified split to ensure representation across surgery types and age groups.</p>
+        <div class="pipe-tech"><span class="tech-tag">PyTorch</span><span class="tech-tag">XGBoost</span><span class="tech-tag">scikit-learn</span></div>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-num">04</div>
+      <div class="pipe-content">
+        <h4>Model Serving & Integration</h4>
+        <p>Models are exported to ONNX or TensorFlow.js format. Lightweight inference can run directly in the browser alongside the existing app, enriching the Gemini coaching context with data-driven predictions about the patient's current recovery stage.</p>
+        <div class="pipe-tech"><span class="tech-tag">ONNX</span><span class="tech-tag">TensorFlow.js</span><span class="tech-tag">Edge inference</span></div>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-num">05</div>
+      <div class="pipe-content">
+        <h4>Clinical Feedback Loop</h4>
+        <p>Model predictions surface in the clinician portal as risk flags and trend forecasts. Clinician corrections (overriding an alert, adjusting a protocol) feed back as labelled training data, creating a continuously improving closed loop.</p>
+        <div class="pipe-tech"><span class="tech-tag">Active learning</span><span class="tech-tag">Human-in-the-loop</span><span class="tech-tag">RLHF</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- WEARABLES SECTION -->
+<section id="wearables">
+  <div class="reveal">
+    <div class="section-label">// SMARTWATCH INTEGRATION</div>
+    <h2 class="section-title">What wearables unlock<br>that cameras can't.</h2>
+    <p class="section-sub">A smartwatch integration layer would transform KinetiAI from a single-modality vision system into a comprehensive physiological monitoring platform.</p>
+  </div>
+
+  <div class="watch-grid reveal">
+
+    <div class="watch-card">
+      <div class="watch-header">
+        <div class="watch-icon heart">❤️</div>
+        <div class="watch-title">Heart Rate & HRV</div>
+      </div>
+      <div class="watch-desc">Continuous HR during exercise reveals cardiovascular load. HRV (heart rate variability) is a leading indicator of recovery quality — low HRV the morning after a session signals inadequate tissue recovery, suggesting the session should be lighter that day.</div>
+      <div class="watch-metric">
+        <span class="metric-chip">resting HR trend</span>
+        <span class="metric-chip">HRV score</span>
+        <span class="metric-chip">exercise intensity zones</span>
+      </div>
+    </div>
+
+    <div class="watch-card">
+      <div class="watch-header">
+        <div class="watch-icon motion">📡</div>
+        <div class="watch-title">6-DOF IMU · Gait Analysis</div>
+      </div>
+      <div class="watch-desc">A 3-axis accelerometer + gyroscope worn on the ankle or shin provides precise joint angle data that works outdoors, in dim lighting, or when no webcam is available. Crucially, it also captures step symmetry — critical for detecting compensatory gait patterns (e.g. favoring the uninjured leg when walking).</div>
+      <div class="watch-metric">
+        <span class="metric-chip">joint angles</span>
+        <span class="metric-chip">step symmetry %</span>
+        <span class="metric-chip">cadence</span>
+      </div>
+    </div>
+
+    <div class="watch-card">
+      <div class="watch-header">
+        <div class="watch-icon temp">🌡️</div>
+        <div class="watch-title">Skin Temperature</div>
+      </div>
+      <div class="watch-desc">Post-surgical inflammation causes localised temperature elevation. Continuous skin temperature sensing (available on Apple Watch Series 8+, Fitbit Sense) can objectively quantify swelling levels that currently rely on the patient's subjective 1–5 slider estimate — one of the app's weakest data points.</div>
+      <div class="watch-metric">
+        <span class="metric-chip">replaces swelling slider</span>
+        <span class="metric-chip">inflammation index</span>
+      </div>
+    </div>
+
+    <div class="watch-card">
+      <div class="watch-header">
+        <div class="watch-icon sleep">🌙</div>
+        <div class="watch-title">Sleep Quality Tracking</div>
+      </div>
+      <div class="watch-desc">Tissue repair predominantly happens during deep (N3) sleep. Correlating nightly sleep duration and stage distribution with next-day ROM performance would expose a clinically powerful but currently invisible variable: whether the patient's recovery is being undermined by poor sleep.</div>
+      <div class="watch-metric">
+        <span class="metric-chip">deep sleep hours</span>
+        <span class="metric-chip">sleep consistency</span>
+        <span class="metric-chip">ROM correlation</span>
+      </div>
+    </div>
+
+    <div class="watch-card">
+      <div class="watch-header">
+        <div class="watch-icon spo2">🩸</div>
+        <div class="watch-title">SpO₂ & Blood Oxygen</div>
+      </div>
+      <div class="watch-desc">Blood oxygen saturation drops during excessive exertion or indicates poor circulation to the recovering limb. SpO₂ monitoring during exercise sessions creates a safety ceiling — the AI coach could automatically de-escalate intensity if SpO₂ falls below threshold.</div>
+      <div class="watch-metric">
+        <span class="metric-chip">exercise safety limit</span>
+        <span class="metric-chip">circulation marker</span>
+      </div>
+    </div>
+
+    <div class="watch-card">
+      <div class="watch-header">
+        <div class="watch-icon steps">👟</div>
+        <div class="watch-title">Daily Step Count & Activity</div>
+      </div>
+      <div class="watch-desc">Total daily activity provides a fuller picture of patient compliance beyond formal exercise sessions. A patient may complete all prescribed reps but remain sedentary otherwise — or vice versa. Step count normalises session intensity and contextualises ROM recovery rate.</div>
+      <div class="watch-metric">
+        <span class="metric-chip">total activity load</span>
+        <span class="metric-chip">sedentary hours</span>
+        <span class="metric-chip">compliance score</span>
+      </div>
+    </div>
+
+    <div class="watch-card watch-full">
+      <div class="watch-header">
+        <div class="watch-icon" style="background:var(--orange-dim);font-size:1.4rem">⚡</div>
+        <div class="watch-title">The Compounding Effect: Multimodal ML</div>
+      </div>
+      <div class="watch-desc" style="font-size:0.9rem;">When vision data, IMU data, biometric data, and self-report data are fused in a single model, prediction accuracy improves non-linearly. A setback-detection model trained only on ROM + pain reports might achieve 70% accuracy. Add HRV + skin temperature + sleep quality and accuracy could reach 90%+. The more modalities, the more the model can disentangle true re-injury signals from noise like a patient's bad night of sleep or post-workout soreness. Integration via <strong>Apple HealthKit</strong>, <strong>Google Health Connect</strong>, or the <strong>Web Bluetooth API</strong> (for Polar/Garmin hardware) would complete this vision without requiring any new hardware for most patients.</div>
+      <div class="watch-metric" style="margin-top:16px;">
+        <span class="metric-chip">Apple HealthKit</span>
+        <span class="metric-chip">Google Health Connect</span>
+        <span class="metric-chip">Web Bluetooth API</span>
+        <span class="metric-chip">Polar SDK</span>
+        <span class="metric-chip">Garmin Connect IQ</span>
+        <span class="metric-chip">Wear OS</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- INTERACTIVE DEMO -->
+<div id="demo">
+  <section style="padding:0; max-width:none;">
+    <div class="reveal">
+      <div class="section-label">// INTERACTIVE SIMULATION</div>
+      <h2 class="section-title">Hysteresis rep counter,<br>visualised.</h2>
+      <p class="section-sub">Drag the slider to simulate knee angle. The rep counter fires only when you achieve full flexion then extend back. This is how the app prevents false counts.</p>
+    </div>
+    <div class="demo-box reveal">
+      <div class="angle-sim">
+        <div class="angle-display-big" id="sim-angle">165°</div>
+        <div class="angle-label">KNEE ANGLE — DRAG SLIDER</div>
+
+        <svg class="sim-arc" viewBox="0 0 220 110" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#4A9EFF"/>
+              <stop offset="100%" stop-color="#FF6B00"/>
+            </linearGradient>
+          </defs>
+          <path d="M10 100 A100 100 0 0 1 210 100" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8" stroke-linecap="round"/>
+          <path id="arc-fill" d="M10 100 A100 100 0 0 1 210 100" fill="none" stroke="url(#arcGrad)" stroke-width="8" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="0"/>
+          <circle id="arc-dot" cx="210" cy="100" r="8" fill="var(--orange)" />
+          <text x="10" y="110" fill="rgba(255,255,255,0.25)" font-size="9" font-family="Space Mono">60°</text>
+          <text x="190" y="110" fill="rgba(255,255,255,0.25)" font-size="9" font-family="Space Mono">180°</text>
+          <line id="threshold-line" x1="0" y1="0" x2="0" y2="0" stroke="var(--orange)" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.4"/>
+        </svg>
+
+        <input type="range" class="sim-range" id="sim-slider" min="60" max="180" value="165" step="1">
+
+        <div style="display:flex;gap:24px;justify-content:center;flex-wrap:wrap;margin-top:20px;">
+          <div style="text-align:center;">
+            <div style="font-family:var(--mono);font-size:2rem;color:var(--green);font-weight:700;" id="sim-reps">0</div>
+            <div style="font-family:var(--mono);font-size:0.6rem;letter-spacing:2px;color:var(--muted);">REPS</div>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-family:var(--mono);font-size:2rem;color:var(--purple);font-weight:700;" id="sim-state-val">NEUTRAL</div>
+            <div style="font-family:var(--mono);font-size:0.6rem;letter-spacing:2px;color:var(--muted);">STATE</div>
+          </div>
+        </div>
+        <div class="sim-status" id="sim-status">Move slider toward 60° to enter flexion zone</div>
+        <div class="rep-bar" id="rep-bar">
+          <div class="rep-pip"></div><div class="rep-pip"></div><div class="rep-pip"></div>
+          <div class="rep-pip"></div><div class="rep-pip"></div><div class="rep-pip"></div>
+          <div class="rep-pip"></div><div class="rep-pip"></div><div class="rep-pip"></div><div class="rep-pip"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="divider"></div>
+
+<!-- CLINICIAN PORTAL CALLOUT -->
+<section id="portal" style="padding-bottom:80px;">
+  <div class="reveal">
+    <div class="section-label">// CLINICIAN PORTAL</div>
+    <h2 class="section-title">What the doctor sees.</h2>
+    <p class="section-sub">doctor.html is a standalone analytics dashboard. Upload any patient's JSON ledger and Chart.js renders an immediate clinical overview.</p>
+  </div>
+  <div class="portal-features reveal">
+    <div class="portal-feat">
+      <h5>📉 ROM Trend Line</h5>
+      <p>Dual-line chart: flexion depth (5th percentile, lower=better) vs. extension ability (95th percentile, higher=better) across all sessions. Reveals the recovery arc at a glance.</p>
+    </div>
+    <div class="portal-feat">
+      <h5>📊 Reps Per Session Bar Chart</h5>
+      <p>Exercise volume visualised as green bars. A declining bar chart mid-recovery is an early warning sign. A flat plateau suggests it's time to advance the protocol.</p>
+    </div>
+    <div class="portal-feat">
+      <h5>🩺 Symptoms Overlay</h5>
+      <p>Pain (red) and swelling (yellow) plotted together over time. Clinicians can see whether pain correlates with ROM stagnation or if the patient is under-reporting discomfort.</p>
+    </div>
+    <div class="portal-feat">
+      <h5>😴 Fatigue Trend</h5>
+      <p>Post-session fatigue (purple line) plotted across the timeline. Consistently high fatigue with low rep counts signals the sessions are too demanding for the current recovery stage.</p>
+    </div>
+    <div class="portal-feat">
+      <h5>🎯 Compliance Radar</h5>
+      <p>5-axis radar chart: Low Pain · Low Swelling · Low Fatigue · High Volume · Flexion Depth. Gives a holistic view of the patient's balance between effort and recovery at a glance.</p>
+    </div>
+    <div class="portal-feat">
+      <h5>🗂️ Session Ledger Table</h5>
+      <p>Full time-series table of every session, with colour-coded severity pills for pain, swelling, and fatigue scores (green=1, red=5). Sortable and filterable by 7/14/30-day window.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<footer>
+  <div class="nav-logo" style="margin-bottom:12px;">KinetiAI · POST-OP REMOTE REHAB MONITOR</div>
+  <div style="margin-top:8px;">MediaPipe · Gemini 2.5 · Web Speech API · File System Access API · Chart.js</div>
+  <div style="margin-top:8px;font-size:0.6rem;">Built on <span>index.html</span> · <span>app2.js</span> · <span>style2.css</span> · <span>doctor.html</span></div>
+</footer>
+
+<script>
+// ——— NAV ACTIVE STATE ——— 
+const sections = document.querySelectorAll('section[id], div[id]');
+const navLinks = document.querySelectorAll('.nav-link');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(l => l.classList.remove('active'));
+      const match = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+      if (match) match.classList.add('active');
+    }
+  });
+}, { threshold: 0.3 });
+document.querySelectorAll('[id]').forEach(s => observer.observe(s));
+
+// ——— SCROLL REVEAL ———
+const reveals = document.querySelectorAll('.reveal');
+const ro = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+reveals.forEach(r => ro.observe(r));
+
+// ——— FLOW NODES ———
+const flowNodes = document.querySelectorAll('.flow-node');
+const flowDesc = document.getElementById('flow-desc');
+flowNodes.forEach(node => {
+  node.addEventListener('click', () => {
+    flowNodes.forEach(n => n.classList.remove('highlight'));
+    node.classList.add('highlight');
+    flowDesc.innerHTML = node.dataset.info || '';
+  });
+});
+
+// ——— REP SIMULATOR ———
+let simState = 'neutral';
+let simReps = 0;
+const FLEX_THRESH = 105;
+const EXT_THRESH = 165;
+const slider = document.getElementById('sim-slider');
+const simAngleEl = document.getElementById('sim-angle');
+const simRepsEl = document.getElementById('sim-reps');
+const simStateEl = document.getElementById('sim-state-val');
+const simStatusEl = document.getElementById('sim-status');
+const arcFill = document.getElementById('arc-fill');
+const arcDot = document.getElementById('arc-dot');
+const repBar = document.getElementById('rep-bar');
+
+function updateArc(angle) {
+  // Map 60–180 to arc position (0=left at 60°, 1=right at 180°)
+  const t = (angle - 60) / 120;
+  const totalArc = 314.16;
+  const fillAmt = t * totalArc;
+  arcFill.setAttribute('stroke-dashoffset', (totalArc - fillAmt).toFixed(2));
+
+  // Dot position on arc
+  const theta = Math.PI - (t * Math.PI); // from left=PI to right=0
+  const cx = 110 + 100 * Math.cos(theta);
+  const cy = 100 - 100 * Math.sin(theta);
+  arcDot.setAttribute('cx', cx.toFixed(1));
+  arcDot.setAttribute('cy', cy.toFixed(1));
+  arcDot.setAttribute('fill', angle <= FLEX_THRESH ? '#FF4D4D' : angle >= EXT_THRESH ? '#00E87A' : '#FF6B00');
+}
+
+function updateRepBar() {
+  const pips = repBar.querySelectorAll('.rep-pip');
+  pips.forEach((p,i) => p.classList.toggle('done', i < simReps));
+}
+
+slider.addEventListener('input', () => {
+  const angle = parseInt(slider.value);
+  simAngleEl.textContent = angle + '°';
+  updateArc(angle);
+
+  if (simState === 'neutral' && angle <= FLEX_THRESH) {
+    simState = 'flexed';
+    simStateEl.textContent = 'FLEXED';
+    simStateEl.style.color = 'var(--red)';
+    simStatusEl.textContent = '✓ Flexion zone entered. Now extend to ≥165° to count a rep.';
+    simStatusEl.style.color = 'var(--orange)';
+  } else if (simState === 'flexed' && angle >= EXT_THRESH) {
+    simState = 'neutral';
+    simReps = Math.min(simReps + 1, 10);
+    simRepsEl.textContent = simReps;
+    simStateEl.textContent = 'NEUTRAL';
+    simStateEl.style.color = 'var(--green)';
+    simStatusEl.textContent = `🎯 REP ${simReps} COUNTED! Full extension achieved. Keep going.`;
+    simStatusEl.style.color = 'var(--green)';
+    updateRepBar();
+  } else if (simState === 'neutral') {
+    simStateEl.textContent = 'NEUTRAL';
+    simStateEl.style.color = 'var(--purple)';
+    simStatusEl.textContent = angle < 150 ? 'Partial movement — reach ≤105° to enter flexion zone.' : 'Move slider toward 60° to enter flexion zone.';
+    simStatusEl.style.color = 'var(--muted)';
+  }
+});
+
+updateArc(165);
+</script>
+</body>
+</html>
